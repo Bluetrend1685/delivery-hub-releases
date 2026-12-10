@@ -1,0 +1,49 @@
+# 설치 파일 빌드 · 올리기
+#  코드 저장소(비공개)의 버전 꼬리표를 받아 검사 · 시험 · 빌드하고, 이 저장소 릴리스에 올려요.
+#  실행: gh workflow run release.yml -R Bluetrend1685/delivery-hub-releases -f tag=v0.3.1
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 코드 저장소의 버전 꼬리표 (예 v0.3.1)
+        required: true
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Bluetrend1685/delivery-hub
+          ref: ${{ inputs.tag }}
+          ssh-key: ${{ secrets.CODE_DEPLOY_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: 꼬리표와 버전이 같은지
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          v="v$(node -p "require('./app/package.json').version")"
+          if [ "$v" != "$TAG" ]; then echo "package.json $v != $TAG"; exit 1; fi
+      - name: 설치
+        working-directory: app
+        run: npm ci
+      - name: 검사 · 시험
+        working-directory: app
+        run: |
+          npm run typecheck
+          npm test
+      - name: 빌드 · 올리기
+        working-directory: app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npx electron-vite build
+          npx electron-builder --win nsis --publish always
