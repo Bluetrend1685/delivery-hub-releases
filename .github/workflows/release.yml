@@ -40,10 +40,17 @@ jobs:
         run: |
           npm run typecheck
           npm test
-      - name: 빌드 · 올리기
+      - name: 빌드
         working-directory: app
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           npx electron-vite build
-          npx electron-builder --win nsis --publish always
+          npx electron-builder --win nsis --publish never
+      - name: 릴리스에 올리기
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          cd dist
+          ls -la
+          gh release create "$TAG" DeliveryHub-Setup-*.exe DeliveryHub-Setup-*.exe.blockmap latest.yml             --repo "$GITHUB_REPOSITORY" --target main --title "$TAG" --notes "배달 통합매출 $TAG" --latest
