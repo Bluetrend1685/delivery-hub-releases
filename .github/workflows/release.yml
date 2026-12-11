@@ -53,4 +53,4 @@ jobs:
         run: |
           cd dist
           ls -la
-          gh release create "$TAG" DeliveryHub-Setup-*.exe DeliveryHub-Setup-*.exe.blockmap latest.yml             --repo "$GITHUB_REPOSITORY" --target main --title "$TAG" --notes "배달 통합매출 $TAG" --latest
+          gh release create "$TAG" DeliveryHub-Setup*.exe DeliveryHub-Setup*.exe.blockmap latest.yml             --repo "$GITHUB_REPOSITORY" --target main --title "$TAG" --notes "배달 통합매출 $TAG" --latest
